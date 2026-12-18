@@ -148,12 +148,25 @@
   .route-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
   .phone {
     position: relative; z-index: 2;
-    width: 272px; border-radius: 40px; padding: 10px;
-    background: #10231E;
-    box-shadow: 0 30px 60px -28px rgba(20, 56, 47, 0.55), 0 0 0 2px rgba(16, 35, 30, 0.9);
+    width: 310px; border-radius: 28px; overflow: hidden;
+    background: var(--paper);
+    box-shadow: 0 32px 60px -30px rgba(20, 56, 47, 0.6);
     transform: rotate(2.2deg);
   }
-  .phone img { border-radius: 31px; width: 100%; }
+  .phone img { width: 100%; height: auto; }
+  .hero-qr {
+    display: flex; align-items: center; gap: 14px;
+    margin-top: 22px; padding: 12px 16px 12px 12px;
+    background: var(--paper-card); border: 1.5px solid var(--forest);
+    border-radius: 16px; width: fit-content; max-width: 100%;
+  }
+  .hero-qr img {
+    width: 108px; height: 108px; flex: none;
+    background: #fff; border-radius: 10px; padding: 4px;
+    border: 1px solid var(--line);
+  }
+  .hero-qr strong { display: block; font-size: 14.5px; color: var(--forest-deep); }
+  .hero-qr small { display: block; margin-top: 4px; font-size: 12.5px; color: var(--ink-soft); }
   .sticker {
     position: absolute; z-index: 4;
     background: var(--paper-card); color: var(--forest-deep);
@@ -247,14 +260,15 @@
   }
   .shot { text-align: center; }
   .shot .frame {
-    background: #10231E; border-radius: 26px; padding: 6px;
+    background: var(--paper); border-radius: 22px; overflow: hidden;
+    border: 1px solid var(--line);
     box-shadow: 0 20px 34px -26px rgba(27, 43, 39, 0.55);
     transition: transform .25s ease;
   }
   .shot:nth-child(odd) .frame { transform: rotate(-1.2deg); }
   .shot:nth-child(even) .frame { transform: rotate(1.1deg) translateY(-10px); }
   .shot:hover .frame { transform: translateY(-8px) rotate(0deg); }
-  .shot img { border-radius: 20px; width: 100%; }
+  .shot img { width: 100%; height: auto; }
   .shot figcaption { margin-top: 14px; font-size: 13px; color: var(--ink-soft); font-weight: 600; }
 
   /* video */
@@ -263,11 +277,12 @@
     display: flex; justify-content: center;
   }
   .video-phone {
-    width: 290px; border-radius: 40px; padding: 9px;
-    background: #10231E; box-shadow: 0 28px 54px -28px rgba(20, 56, 47, 0.6);
+    width: 300px; border-radius: 26px; overflow: hidden;
+    background: var(--paper); border: 1.5px solid var(--forest);
+    box-shadow: 0 28px 54px -28px rgba(20, 56, 47, 0.6);
     transform: rotate(-1.6deg);
   }
-  .video-phone video { border-radius: 32px; width: 100%; height: auto; background: #0d1c18; }
+  .video-phone video { width: 100%; height: auto; background: var(--paper); display: block; }
   .video-copy h2 { font-family: var(--serif); font-weight: 900; font-size: clamp(28px, 3.6vw, 42px); color: var(--forest-deep); line-height: 1.22; margin-top: 8px; }
   .video-copy p { color: var(--ink-soft); margin-top: 14px; font-size: 16px; }
   .checklist { list-style: none; margin-top: 22px; display: grid; gap: 12px; }
@@ -292,6 +307,24 @@
   }
   .step h3 { font-family: var(--serif); font-size: 21px; color: var(--forest-deep); margin-bottom: 8px; }
   .step p { font-size: 14.5px; color: var(--ink-soft); }
+  .scan-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    margin-top: 22px; padding: 22px 26px;
+    background: var(--paper-card); border: 1.5px solid var(--forest);
+    border-radius: var(--radius);
+  }
+  .scan-card h3 { font-family: var(--serif); font-size: 24px; color: var(--forest-deep); margin-bottom: 6px; }
+  .scan-card p { font-size: 14.5px; color: var(--ink-soft); }
+  .scan-card .scan-kbd {
+    display: inline-block; margin-top: 12px; font-size: 13px; font-weight: 700;
+    background: var(--paper); border: 1px dashed var(--coral);
+    color: var(--coral-deep); padding: 6px 12px; border-radius: 8px;
+  }
+  .scan-card img {
+    width: 196px; height: 196px; flex: none;
+    background: #fff; border-radius: 16px; padding: 8px;
+    border: 1.5px solid var(--line); box-shadow: 0 14px 28px -20px rgba(20, 56, 47, 0.5);
+  }
   .step .kbd {
     display: inline-block; margin-top: 14px; font-size: 12.5px; font-weight: 700;
     background: var(--paper); border: 1px dashed var(--coral);
@@ -389,6 +422,9 @@
     .gallery { grid-template-columns: 1fr 1fr; gap: 12px; }
     .gallery .shot:nth-child(3) { display: none; }
     .video-phone { width: 250px; }
+    .hero-qr img { width: 92px; height: 92px; }
+    .scan-card { flex-direction: column-reverse; align-items: flex-start; }
+    .scan-card img { width: 180px; height: 180px; }
     .hero-actions .btn { flex: 1 1 100%; }
     .ticker-track { font-size: 12.5px; }
     .brand-name { font-size: 17px; }
@@ -438,8 +474,15 @@
             在 GitHub 上看源码
           </a>
         </div>
+        <div class="hero-qr">
+          <img src="assets/wechat-qrcode.jpg" width="1280" height="1280" alt="微信扫码打开 旅途小账本 小程序码" />
+          <div>
+            <strong>微信扫码打开 旅途小账本</strong>
+            <small>也可以微信搜一搜「旅途小账本」</small>
+          </div>
+        </div>
         <div class="hero-meta">
-          <span><i class="dot"></i> 微信搜索「旅途小账本」即可打开</span>
+          <span><i class="dot"></i> 微信扫码打开 旅途小账本</span>
           <span><i class="dot"></i> MIT 开源 · 可自部署</span>
           <span><i class="dot"></i> 无需注册账号，数据随微信账号同步</span>
         </div>
@@ -453,7 +496,7 @@
           <circle cx="505" cy="90" r="6" fill="#F6EEDF"/>
         </svg>
         <div class="phone">
-          <img src="assets/miniapp-room.jpg" width="375" height="812" alt="旅途小账本 共同旅行账本界面" />
+          <img src="assets/miniapp-room.jpg" width="952" height="1896" alt="旅途小账本 共同旅行账本界面" />
         </div>
         <div class="sticker sticker-1">旅途号 <strong>9391</strong><small>发给同行者，输码就能加入</small></div>
         <div class="sticker sticker-2">最少 1 笔转账<small>共同支出自动均分</small></div>
@@ -558,23 +601,23 @@
       </div>
       <div class="gallery">
         <figure class="shot reveal">
-          <div class="frame"><img src="assets/miniapp-home.jpg" width="375" height="812" loading="lazy" alt="我的旅程列表" /></div>
+          <div class="frame"><img src="assets/miniapp-home.jpg" width="952" height="1896" loading="lazy" alt="我的旅程列表" /></div>
           <figcaption>我的旅程</figcaption>
         </figure>
         <figure class="shot reveal">
-          <div class="frame"><img src="assets/miniapp-room.jpg" width="375" height="812" loading="lazy" alt="共同旅行账本" /></div>
+          <div class="frame"><img src="assets/miniapp-room.jpg" width="952" height="1896" loading="lazy" alt="共同旅行账本" /></div>
           <figcaption>共同旅行账本</figcaption>
         </figure>
         <figure class="shot reveal">
-          <div class="frame"><img src="assets/miniapp-ocr-review.jpg" width="402" height="874" loading="lazy" alt="拍照识账确认页" /></div>
+          <div class="frame"><img src="assets/miniapp-ocr-review.jpg" width="952" height="1896" loading="lazy" alt="拍照识账确认页" /></div>
           <figcaption>拍照识账确认</figcaption>
         </figure>
         <figure class="shot reveal">
-          <div class="frame"><img src="assets/miniapp-settlement.jpg" width="375" height="812" loading="lazy" alt="记录列表与结算建议" /></div>
+          <div class="frame"><img src="assets/miniapp-settlement.jpg" width="952" height="1896" loading="lazy" alt="记录列表与结算建议" /></div>
           <figcaption>记录与结算建议</figcaption>
         </figure>
         <figure class="shot reveal">
-          <div class="frame"><img src="assets/miniapp-status.jpg" width="375" height="812" loading="lazy" alt="行程状态切换" /></div>
+          <div class="frame"><img src="assets/miniapp-status.jpg" width="952" height="1896" loading="lazy" alt="行程状态切换" /></div>
           <figcaption>行程状态</figcaption>
         </figure>
       </div>
@@ -616,8 +659,8 @@
       <div class="steps">
         <article class="step reveal">
           <h3>打开小程序</h3>
-          <p>在微信「发现 → 小程序」或顶部搜索框里搜索「旅途小账本」，点击进入。</p>
-          <span class="kbd">微信搜索：旅途小账本</span>
+          <p>用微信扫描下方小程序码，或在微信「发现 → 小程序」/ 顶部搜索框里搜「旅途小账本」，点击进入。</p>
+          <span class="kbd">微信扫码打开 旅途小账本</span>
         </article>
         <article class="step reveal">
           <h3>新建旅程，把旅途号发给同行者</h3>
@@ -629,6 +672,14 @@
           <p>拍照识别或手动记一笔，选择谁付的钱、共同还是个人。结算建议会告诉每个人该转给谁多少。</p>
           <span class="kbd">最少转账笔数</span>
         </article>
+      </div>
+      <div class="scan-card reveal">
+        <div>
+          <h3>微信扫码打开 旅途小账本</h3>
+          <p>打开微信扫一扫，或长按识别小程序码，直接进入小程序；也可以在微信搜一搜「旅途小账本」。</p>
+          <span class="scan-kbd">微信搜一搜 旅途小账本</span>
+        </div>
+        <img src="assets/wechat-qrcode.jpg" width="1280" height="1280" loading="lazy" alt="微信扫码打开 旅途小账本 小程序码" />
       </div>
     </div>
   </section>
