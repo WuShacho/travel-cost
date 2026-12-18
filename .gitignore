@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+*.tsbuildinfo
+.env
+.env.*
+
+# 本地数据与 Tesseract 语言包缓存
+server/data/
+server/*.traineddata

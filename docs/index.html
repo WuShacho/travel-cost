@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>旅途小账本 — 同行有账，旅途有迹</title>
+<meta name="description" content="旅途小账本：双人 / 多人出游的 AA 记账微信小程序。拍照识账、多币种自动换算、共同支出自动分摊、最少转账结算建议，用 4 位旅途号邀请同行者一起记。MIT 开源，Taro + React + 微信云开发。" />
+<meta property="og:title" content="旅途小账本 — 同行有账，旅途有迹" />
+<meta property="og:description" content="双人 / 多人出游的 AA 记账微信小程序：拍照识账、多币种换算、最少转账结算建议。MIT 开源。" />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="assets/cover.jpg" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231E4D42'/%3E%3Cpath d='M14 38c8-10 14 6 22-4s10-2 14-8' fill='none' stroke='%23F6EEDF' stroke-width='4' stroke-linecap='round' stroke-dasharray='2 7'/%3E%3Ccircle cx='14' cy='38' r='4.5' fill='%23CE5A3C'/%3E%3Ccircle cx='50' cy='26' r='4.5' fill='%23D9A441'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --paper: #F6EEDF;
+    --paper-deep: #EFE3CE;
+    --paper-card: #FBF6EA;
+    --ink: #1B2B27;
+    --ink-soft: #4E5F59;
+    --forest: #1E4D42;
+    --forest-deep: #14382F;
+    --sage: #A3AE9E;
+    --coral: #CE5A3C;
+    --coral-deep: #B4472C;
+    --mustard: #D9A441;
+    --line: rgba(30, 77, 66, 0.16);
+    --serif: "Noto Serif SC", "Songti SC", "STSong", "Source Han Serif SC", "SimSun", Georgia, serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    --radius: 18px;
+    --maxw: 1160px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: var(--sans);
+    color: var(--ink);
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(rgba(30, 77, 66, 0.055) 1px, transparent 1px),
+      radial-gradient(rgba(206, 90, 60, 0.045) 1px, transparent 1px);
+    background-size: 22px 22px, 34px 34px;
+    background-position: 0 0, 11px 17px;
+    line-height: 1.65;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  img, video { max-width: 100%; display: block; }
+  a { color: inherit; }
+  button { font-family: inherit; }
+  .wrap { width: min(var(--maxw), calc(100% - 40px)); margin: 0 auto; }
+  .serif { font-family: var(--serif); }
+  .eyebrow {
+    font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--coral); font-weight: 700;
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+
+  /* ——— top bar ——— */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background: rgba(246, 238, 223, 0.86);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px; gap: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--forest); flex: none;
+    display: grid; place-items: center;
+  }
+  .brand-name { font-family: var(--serif); font-weight: 800; font-size: 19px; letter-spacing: 0.04em; }
+  .nav { display: flex; align-items: center; gap: 26px; font-size: 14px; }
+  .nav a { text-decoration: none; color: var(--ink-soft); transition: color .2s; }
+  .nav a:hover { color: var(--forest); }
+  .nav .nav-cta {
+    background: var(--forest); color: var(--paper); padding: 8px 16px;
+    border-radius: 999px; font-weight: 600; transition: transform .2s, background .2s;
+  }
+  .nav .nav-cta:hover { color: var(--paper); background: var(--forest-deep); transform: translateY(-1px); }
+
+  /* ——— hero ——— */
+  .hero { position: relative; padding: 58px 0 30px; overflow: hidden; }
+  .hero-grid {
+    display: grid; grid-template-columns: 1.12fr 0.88fr;
+    gap: 44px; align-items: center;
+  }
+  .hero-copy { position: relative; z-index: 2; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--coral); color: #FFF8EC;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
+    padding: 6px 14px; border-radius: 999px; margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-family: var(--serif); font-weight: 900;
+    font-size: clamp(46px, 7vw, 88px);
+    line-height: 1.02; letter-spacing: 0.02em;
+    color: var(--forest-deep);
+  }
+  .hero .slogan {
+    font-family: var(--serif); font-size: clamp(20px, 2.4vw, 28px);
+    color: var(--coral-deep); margin-top: 12px; font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  .hero .lead {
+    margin-top: 18px; max-width: 30em; color: var(--ink-soft);
+    font-size: 16.5px; line-height: 1.85;
+  }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    padding: 13px 22px; border-radius: 12px; text-decoration: none;
+    font-weight: 700; font-size: 15px; border: 2px solid transparent;
+    cursor: pointer; transition: transform .18s ease, box-shadow .18s ease, background .18s;
+  }
+  .btn-primary { background: var(--coral); color: #FFF8EC; box-shadow: 0 8px 0 -3px rgba(180, 71, 44, 0.35); }
+  .btn-primary:hover { transform: translateY(-2px); background: var(--coral-deep); }
+  .btn-ghost { background: transparent; border-color: var(--forest); color: var(--forest); }
+  .btn-ghost:hover { background: rgba(30, 77, 66, 0.07); transform: translateY(-2px); }
+  .btn svg { width: 17px; height: 17px; }
+  .hero-meta {
+    display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 22px;
+    font-size: 12.5px; color: var(--ink-soft);
+  }
+  .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--mustard); display: inline-block; }
+
+  /* phone mockup */
+  .hero-visual { position: relative; display: flex; justify-content: center; min-height: 560px; }
+  .blob {
+    position: absolute; inset: 4% -8% 6% 2%;
+    background: var(--forest);
+    border-radius: 46% 54% 52% 48% / 44% 46% 54% 56%;
+    transform: rotate(-4deg);
+  }
+  .blob::after {
+    content: ""; position: absolute; inset: 26px;
+    border: 1.5px dashed rgba(246, 238, 223, 0.4); border-radius: inherit;
+  }
+  .route-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+  .phone {
+    position: relative; z-index: 2;
+    width: 272px; border-radius: 40px; padding: 10px;
+    background: #10231E;
+    box-shadow: 0 30px 60px -28px rgba(20, 56, 47, 0.55), 0 0 0 2px rgba(16, 35, 30, 0.9);
+    transform: rotate(2.2deg);
+  }
+  .phone img { border-radius: 31px; width: 100%; }
+  .sticker {
+    position: absolute; z-index: 4;
+    background: var(--paper-card); color: var(--forest-deep);
+    border: 1.5px solid var(--forest);
+    padding: 10px 14px; border-radius: 10px;
+    font-size: 12.5px; font-weight: 700; line-height: 1.4;
+    box-shadow: 4px 4px 0 rgba(30, 77, 66, 0.18);
+  }
+  .sticker small { display: block; font-weight: 500; color: var(--ink-soft); font-size: 11px; }
+  .sticker-1 { left: -6px; top: 16%; transform: rotate(-5deg); }
+  .sticker-2 { right: -12px; bottom: 14%; transform: rotate(4deg); background: var(--mustard); border-color: var(--forest-deep); }
+
+  /* ——— ticker ——— */
+  .ticker {
+    background: var(--forest); color: var(--paper);
+    padding: 13px 0; margin-top: 26px;
+    transform: rotate(-0.6deg) scale(1.02);
+    overflow: hidden;
+  }
+  .ticker-track {
+    display: flex; gap: 34px; white-space: nowrap;
+    font-family: var(--serif); font-size: 14px; letter-spacing: 0.12em;
+    animation: marquee 32s linear infinite;
+    width: max-content;
+  }
+  .ticker-track span { display: inline-flex; align-items: center; gap: 34px; }
+  .ticker-track i { font-style: normal; color: var(--mustard); }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+
+  /* ——— sections ——— */
+  section { padding: 78px 0; }
+  .sec-head { max-width: 720px; margin-bottom: 38px; }
+  .sec-head h2 {
+    font-family: var(--serif); font-weight: 900;
+    font-size: clamp(30px, 4vw, 46px); line-height: 1.2;
+    color: var(--forest-deep); margin-top: 8px;
+  }
+  .sec-head p { color: var(--ink-soft); margin-top: 12px; font-size: 16px; }
+
+  /* pain points */
+  .pains { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .pain {
+    background: var(--paper-card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 26px 24px 24px; position: relative;
+    transition: transform .2s ease, box-shadow .2s ease;
+  }
+  .pain:hover { transform: translateY(-4px); box-shadow: 0 18px 34px -24px rgba(27, 43, 39, 0.45); }
+  .pain-num {
+    font-family: var(--serif); font-size: 15px; font-weight: 900;
+    color: var(--coral); letter-spacing: 0.1em;
+  }
+  .pain h3 { font-family: var(--serif); font-size: 21px; margin: 10px 0 8px; color: var(--forest-deep); }
+  .pain p { color: var(--ink-soft); font-size: 14.5px; }
+  .pain .tag {
+    display: inline-block; margin-top: 16px; font-size: 12px; font-weight: 700;
+    color: var(--forest); background: rgba(30, 77, 66, 0.08);
+    padding: 4px 10px; border-radius: 999px;
+  }
+
+  /* features */
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .feature {
+    border-radius: var(--radius); padding: 24px 22px;
+    background: var(--paper-card); border: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .feature.dark { background: var(--forest); color: var(--paper); border-color: var(--forest); }
+  .feature.dark h3 { color: var(--paper); }
+  .feature.dark p { color: rgba(246, 238, 223, 0.8); }
+  .feature.coral { background: var(--coral); color: #FFF8EC; border-color: var(--coral); }
+  .feature.coral h3 { color: #FFF8EC; }
+  .feature.coral p { color: rgba(255, 248, 236, 0.88); }
+  .f-icon {
+    width: 40px; height: 40px; border-radius: 11px;
+    display: grid; place-items: center;
+    background: rgba(30, 77, 66, 0.09); color: var(--forest);
+  }
+  .feature.dark .f-icon, .feature.coral .f-icon { background: rgba(246, 238, 223, 0.14); color: var(--paper); }
+  .f-icon svg { width: 21px; height: 21px; }
+  .feature h3 { font-family: var(--serif); font-size: 20px; color: var(--forest-deep); }
+  .feature p { font-size: 14px; color: var(--ink-soft); line-height: 1.75; }
+  .feature .mini {
+    font-size: 11.5px; letter-spacing: 0.06em; font-weight: 700;
+    opacity: 0.72; margin-top: auto; padding-top: 6px;
+  }
+
+  /* gallery */
+  .gallery-band { background: var(--paper-deep); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .gallery {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; align-items: end;
+  }
+  .shot { text-align: center; }
+  .shot .frame {
+    background: #10231E; border-radius: 26px; padding: 6px;
+    box-shadow: 0 20px 34px -26px rgba(27, 43, 39, 0.55);
+    transition: transform .25s ease;
+  }
+  .shot:nth-child(odd) .frame { transform: rotate(-1.2deg); }
+  .shot:nth-child(even) .frame { transform: rotate(1.1deg) translateY(-10px); }
+  .shot:hover .frame { transform: translateY(-8px) rotate(0deg); }
+  .shot img { border-radius: 20px; width: 100%; }
+  .shot figcaption { margin-top: 14px; font-size: 13px; color: var(--ink-soft); font-weight: 600; }
+
+  /* video */
+  .video-grid { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 46px; align-items: center; }
+  .video-box {
+    display: flex; justify-content: center;
+  }
+  .video-phone {
+    width: 290px; border-radius: 40px; padding: 9px;
+    background: #10231E; box-shadow: 0 28px 54px -28px rgba(20, 56, 47, 0.6);
+    transform: rotate(-1.6deg);
+  }
+  .video-phone video { border-radius: 32px; width: 100%; height: auto; background: #0d1c18; }
+  .video-copy h2 { font-family: var(--serif); font-weight: 900; font-size: clamp(28px, 3.6vw, 42px); color: var(--forest-deep); line-height: 1.22; margin-top: 8px; }
+  .video-copy p { color: var(--ink-soft); margin-top: 14px; font-size: 16px; }
+  .checklist { list-style: none; margin-top: 22px; display: grid; gap: 12px; }
+  .checklist li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; }
+  .checklist .tick {
+    flex: none; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--forest); color: var(--paper); display: grid; place-items: center;
+    font-size: 12px; margin-top: 2px;
+  }
+
+  /* steps */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: step; }
+  .step {
+    position: relative; padding: 28px 24px 24px;
+    background: var(--paper-card); border: 1.5px solid var(--forest);
+    border-radius: var(--radius);
+  }
+  .step::before {
+    counter-increment: step; content: counter(step, decimal-leading-zero);
+    font-family: var(--serif); font-weight: 900; font-size: 40px;
+    color: rgba(30, 77, 66, 0.16); position: absolute; top: 10px; right: 16px; line-height: 1;
+  }
+  .step h3 { font-family: var(--serif); font-size: 21px; color: var(--forest-deep); margin-bottom: 8px; }
+  .step p { font-size: 14.5px; color: var(--ink-soft); }
+  .step .kbd {
+    display: inline-block; margin-top: 14px; font-size: 12.5px; font-weight: 700;
+    background: var(--paper); border: 1px dashed var(--coral);
+    color: var(--coral-deep); padding: 5px 10px; border-radius: 8px;
+  }
+
+  /* open source */
+  .oss-band { background: var(--forest-deep); color: var(--paper); position: relative; overflow: hidden; }
+  .oss-band::before {
+    content: ""; position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(246, 238, 223, 0.08) 1px, transparent 1px);
+    background-size: 24px 24px; pointer-events: none;
+  }
+  .oss-band .sec-head h2 { color: var(--paper); }
+  .oss-band .sec-head p { color: rgba(246, 238, 223, 0.72); }
+  .repos { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; position: relative; }
+  .repo {
+    display: block; text-decoration: none;
+    background: rgba(246, 238, 223, 0.06);
+    border: 1px solid rgba(246, 238, 223, 0.22);
+    border-radius: var(--radius); padding: 26px 24px;
+    transition: background .2s, transform .2s, border-color .2s;
+  }
+  .repo:hover { background: rgba(246, 238, 223, 0.11); transform: translateY(-3px); border-color: rgba(217, 164, 65, 0.7); }
+  .repo-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .repo-num { font-family: var(--serif); font-size: 13px; letter-spacing: 0.14em; color: var(--mustard); font-weight: 700; }
+  .repo h3 { font-family: var(--serif); font-size: 23px; margin: 8px 0 6px; color: var(--paper); }
+  .repo p { color: rgba(246, 238, 223, 0.75); font-size: 14px; }
+  .repo-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
+  .repo-tags span {
+    font-size: 11.5px; padding: 3px 9px; border-radius: 999px;
+    background: rgba(246, 238, 223, 0.1); color: rgba(246, 238, 223, 0.88);
+    border: 1px solid rgba(246, 238, 223, 0.18);
+  }
+  .repo-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; font-size: 13px; font-weight: 700; color: var(--mustard); }
+  .oss-note {
+    margin-top: 22px; font-size: 13px; color: rgba(246, 238, 223, 0.62);
+    display: flex; flex-wrap: wrap; gap: 8px 20px; position: relative;
+  }
+
+  /* faq */
+  .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .qa { background: var(--paper-card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; }
+  .qa h3 { font-family: var(--serif); font-size: 17px; color: var(--forest-deep); margin-bottom: 6px; }
+  .qa p { font-size: 14px; color: var(--ink-soft); }
+
+  footer { padding: 40px 0 54px; border-top: 1px solid var(--line); }
+  .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; align-items: center; }
+  .footer-slogan { font-family: var(--serif); font-weight: 800; font-size: 20px; color: var(--forest-deep); }
+  .footer-links { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13.5px; color: var(--ink-soft); }
+  .footer-links a { text-decoration: none; }
+  .footer-links a:hover { color: var(--forest); }
+  .footer-copy { width: 100%; font-size: 12px; color: var(--ink-soft); opacity: 0.8; margin-top: 10px; }
+
+  /* toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px);
+    background: var(--ink); color: var(--paper); font-size: 14px;
+    padding: 10px 18px; border-radius: 999px; opacity: 0; pointer-events: none;
+    transition: opacity .25s, transform .25s; z-index: 99;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* reveal */
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; transition: none; }
+    .ticker-track { animation: none; }
+  }
+
+  /* responsive */
+  @media (max-width: 980px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 26px; }
+    .hero { padding-top: 40px; }
+    .hero-visual { min-height: 540px; }
+    .features { grid-template-columns: 1fr 1fr; }
+    .pains, .steps { grid-template-columns: 1fr; }
+    .video-grid { grid-template-columns: 1fr; gap: 30px; }
+    .gallery { grid-template-columns: repeat(3, 1fr); }
+    .gallery .shot:nth-child(4), .gallery .shot:nth-child(5) { display: none; }
+    .repos { grid-template-columns: 1fr; }
+    .nav a:not(.nav-cta) { display: none; }
+    section { padding: 56px 0; }
+  }
+  @media (max-width: 640px) {
+    .wrap { width: calc(100% - 32px); }
+    .hero h1 { font-size: 52px; }
+    .hero-visual { min-height: 500px; }
+    .phone { width: 236px; }
+    .sticker-1 { left: 2px; top: 10%; }
+    .sticker-2 { right: 0; bottom: 12%; }
+    .features { grid-template-columns: 1fr; }
+    .faq { grid-template-columns: 1fr; }
+    .gallery { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .gallery .shot:nth-child(3) { display: none; }
+    .video-phone { width: 250px; }
+    .hero-actions .btn { flex: 1 1 100%; }
+    .ticker-track { font-size: 12.5px; }
+    .brand-name { font-size: 17px; }
+    .nav { gap: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#top" aria-label="旅途小账本 首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 15c3.4-4.4 6 2.2 9.2-1.4S17 12 20 9.6" stroke="#F6EEDF" stroke-width="2" stroke-linecap="round" stroke-dasharray="1.5 4.2"/><circle cx="4" cy="15" r="2.2" fill="#CE5A3C"/><circle cx="20" cy="9.6" r="2.2" fill="#D9A441"/></svg>
+      </span>
+      <span class="brand-name">旅途小账本</span>
+    </a>
+    <nav class="nav" aria-label="主导航">
+      <a href="#why">为什么</a>
+      <a href="#features">功能</a>
+      <a href="#shots">界面</a>
+      <a href="#howto">怎么用</a>
+      <a href="#oss">开源</a>
+      <a class="nav-cta" href="#try">体验小程序</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <span class="hero-badge">微信小程序 · 开源项目</span>
+        <h1>旅途小账本</h1>
+        <p class="slogan">同行有账，旅途有迹。</p>
+        <p class="lead">
+          双人 / 多人出游的 AA 记账小程序：拍照或截图就能识账，多币种自动换算，共同支出与个人支出分开算，最后给你一份「最少转几笔」的结算建议。把 4 位旅途号发给同行者，大家记进同一个账本。
+        </p>
+        <div class="hero-actions" id="try">
+          <button class="btn btn-primary" id="copyMini" type="button">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h2" stroke="currentColor" stroke-width="2"/></svg>
+            复制小程序名「旅途小账本」
+          </button>
+          <a class="btn btn-ghost" href="#oss">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.7 19.6l1.1-6L3.3 9.4l6.1-.8L12 3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            在 GitHub 上看源码
+          </a>
+        </div>
+        <div class="hero-meta">
+          <span><i class="dot"></i> 微信搜索「旅途小账本」即可打开</span>
+          <span><i class="dot"></i> MIT 开源 · 可自部署</span>
+          <span><i class="dot"></i> 无需注册账号，数据随微信账号同步</span>
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="blob"></div>
+        <svg class="route-svg" viewBox="0 0 520 600" preserveAspectRatio="none">
+          <path d="M18 520 C 120 470, 90 330, 210 300 S 360 200, 505 90" fill="none" stroke="#D9A441" stroke-width="2.4" stroke-dasharray="2 10" stroke-linecap="round"/>
+          <circle cx="18" cy="520" r="6" fill="#CE5A3C"/>
+          <circle cx="505" cy="90" r="6" fill="#F6EEDF"/>
+        </svg>
+        <div class="phone">
+          <img src="assets/miniapp-room.jpg" width="375" height="812" alt="旅途小账本 共同旅行账本界面" />
+        </div>
+        <div class="sticker sticker-1">旅途号 <strong>9391</strong><small>发给同行者，输码就能加入</small></div>
+        <div class="sticker sticker-2">最少 1 笔转账<small>共同支出自动均分</small></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <span>拍照 / 截图识账 <i>✦</i> 多币种自动换算 <i>✦</i> 共同支出均分 <i>✦</i> 最少转账结算建议 <i>✦</i> 旅途号邀请同行者 <i>✦</i> 数据随微信账号同步 <i>✦</i></span>
+      <span>拍照 / 截图识账 <i>✦</i> 多币种自动换算 <i>✦</i> 共同支出均分 <i>✦</i> 最少转账结算建议 <i>✦</i> 旅途号邀请同行者 <i>✦</i> 数据随微信账号同步 <i>✦</i></span>
+    </div>
+  </div>
+
+  <!-- Why -->
+  <section id="why">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="eyebrow">Why · 旅途里的三件麻烦事</span>
+        <h2>出去玩很开心，算账很扫兴。</h2>
+        <p>旅途小账本只做一件事：把旅行里的钱算清楚，而且不让任何人来回来去对账。</p>
+      </div>
+      <div class="pains">
+        <article class="pain reveal">
+          <span class="pain-num">01 / 谁付了多少</span>
+          <h3>一趟下来，谁垫了多少全混了</h3>
+          <p>门票、油费、民宿、夜宵……有人先垫、有人只花自己的。账本把每一笔的付款人、归属人都记下来，共同支出和个人支出分开统计。</p>
+          <span class="tag">付款人 / 归属人分开记</span>
+        </article>
+        <article class="pain reveal">
+          <span class="pain-num">02 / 汇率换算</span>
+          <h3>日元、泰铢、美元切换到头大</h3>
+          <p>境外消费一笔笔换算太累。记一笔时选当地币种，自动按实时汇率折算成人民币，报表里统一口径。</p>
+          <span class="tag">20+ 币种 · 自动换算</span>
+        </article>
+        <article class="pain reveal">
+          <span class="pain-num">03 / 结算转账</span>
+          <h3>算到最后，还是不知道该转几笔</h3>
+          <p>不用手算差额。结算算法把余额做贪心匹配，直接告诉你谁转给谁、转多少，尽量用最少的转账笔数结清。</p>
+          <span class="tag">最少笔数结算建议</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features" style="padding-top: 10px;">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="eyebrow">Features · 功能亮点</span>
+        <h2>为多人旅行而生的轻量账本</h2>
+        <p>没有社区、没有广告、没有理财推荐，只保留旅行里真正会用到的几件事。</p>
+      </div>
+      <div class="features">
+        <article class="feature dark reveal">
+          <span class="f-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8a2 2 0 0 1 2-2h3l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="14" r="3" stroke="currentColor" stroke-width="1.8"/></svg></span>
+          <h3>拍照 / 截图识账</h3>
+          <p>拍小票、上传支付截图，云端 OCR 自动提取金额与消费描述，确认页逐条核对后一键入库。</p>
+          <span class="mini">OCR · 可手动修正</span>
+        </article>
+        <article class="feature reveal">
+          <span class="f-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 9.5h7M8.5 14.5h7M12 7.5v9M9.5 7.5l2.5 4 2.5-4M9.8 16.5l2.2-4 2.2 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+          <h3>多币种自动换算</h3>
+          <p>支持人民币、日元、美元、欧元、港币、泰铢、韩元等 20+ 币种，主备汇率源自动切换。</p>
+          <span class="mini">实时汇率 · 本地缓存</span>
+        </article>
+        <article class="feature reveal">
+          <span class="f-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M5 12h14M5 17h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18.5" cy="17" r="2.5" fill="currentColor"/></svg></span>
+          <h3>最少转账结算建议</h3>
+          <p>共同支出均分、个人支出独立统计、个人代付自动计入应还，余额贪心匹配给出最少转账笔数方案。</p>
+          <span class="mini">结算算法 · 单元测试覆盖</span>
+        </article>
+        <article class="feature reveal">
+          <span class="f-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM16.5 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 2.2-5 5-5s5 2 5 5M14 20c0-2 1.6-3.6 3.5-3.6S21 18 21 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+          <h3>旅途号邀请同行者</h3>
+          <p>创建旅途生成 4 位旅途号，同行者输码即可加入同一个账本，一起记、实时同步。</p>
+          <span class="mini">多人协作</span>
+        </article>
+        <article class="feature reveal">
+          <span class="f-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M7 17a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 8.5 4.5 4.5 0 0 1 17.5 17H7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 12v5M9.8 14.2 12 12l2.2 2.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <h3>数据随微信账号同步</h3>
+          <p>以微信账号为身份，换手机登录自动拉回全部旅途；离线照常记，有网自动写回云端。</p>
+          <span class="mini">微信云开发</span>
+        </article>
+        <article class="feature coral reveal">
+          <span class="f-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M7 3h8l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M15 3v4h4M9 13h6M9 17h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+          <h3>PDF / JSON 导出与备份</h3>
+          <p>导出一份排版清爽的 PDF 报表留存；也能备份为 JSON，或把导出的文件重新导入继续编辑。</p>
+          <span class="mini">数据握在自己手里</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gallery -->
+  <section class="gallery-band" id="shots">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="eyebrow">Screens · 界面一览</span>
+        <h2>打开就会用，不用学。</h2>
+        <p>左侧是真实产品界面（演示数据）：从旅程首页到共同账本、识账确认、结算建议，一屏一件事。</p>
+      </div>
+      <div class="gallery">
+        <figure class="shot reveal">
+          <div class="frame"><img src="assets/miniapp-home.jpg" width="375" height="812" loading="lazy" alt="我的旅程列表" /></div>
+          <figcaption>我的旅程</figcaption>
+        </figure>
+        <figure class="shot reveal">
+          <div class="frame"><img src="assets/miniapp-room.jpg" width="375" height="812" loading="lazy" alt="共同旅行账本" /></div>
+          <figcaption>共同旅行账本</figcaption>
+        </figure>
+        <figure class="shot reveal">
+          <div class="frame"><img src="assets/miniapp-ocr-review.jpg" width="402" height="874" loading="lazy" alt="拍照识账确认页" /></div>
+          <figcaption>拍照识账确认</figcaption>
+        </figure>
+        <figure class="shot reveal">
+          <div class="frame"><img src="assets/miniapp-settlement.jpg" width="375" height="812" loading="lazy" alt="记录列表与结算建议" /></div>
+          <figcaption>记录与结算建议</figcaption>
+        </figure>
+        <figure class="shot reveal">
+          <div class="frame"><img src="assets/miniapp-status.jpg" width="375" height="812" loading="lazy" alt="行程状态切换" /></div>
+          <figcaption>行程状态</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- Video -->
+  <section>
+    <div class="wrap video-grid">
+      <div class="video-box reveal">
+        <div class="video-phone">
+          <video controls muted loop playsinline preload="metadata" poster="assets/miniapp-room.jpg" aria-label="旅途小账本 演示视频">
+            <source src="assets/demo.mp4" type="video/mp4" />
+            你的浏览器不支持视频播放。
+          </video>
+        </div>
+      </div>
+      <div class="video-copy reveal">
+        <span class="eyebrow">Demo · 22 秒看完</span>
+        <h2>一趟旅行，<br/>从第一笔到结清。</h2>
+        <p>视频演示的是实际使用流程：建旅程、记一笔、拍照识账、看共同花费与人均，最后拿到结算建议。</p>
+        <ul class="checklist">
+          <li><span class="tick">✓</span><span><strong>共同 / 个人分开算</strong>：共同花费按当前成员均分，个人花费单独计入本人。</span></li>
+          <li><span class="tick">✓</span><span><strong>个人代付自动计入</strong>：帮别人垫的钱不用另外备注，结算时自动算进应还。</span></li>
+          <li><span class="tick">✓</span><span><strong>多币种统一折算</strong>：境外消费按汇率折算成人民币再汇总。</span></li>
+          <li><span class="tick">✓</span><span><strong>导出留档</strong>：旅途结束后导出 PDF 报表或 JSON 备份。</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- How to -->
+  <section id="howto" style="padding-top: 10px;">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="eyebrow">How to · 三步上手</span>
+        <h2>不用下载 App，微信里就能用。</h2>
+      </div>
+      <div class="steps">
+        <article class="step reveal">
+          <h3>打开小程序</h3>
+          <p>在微信「发现 → 小程序」或顶部搜索框里搜索「旅途小账本」，点击进入。</p>
+          <span class="kbd">微信搜索：旅途小账本</span>
+        </article>
+        <article class="step reveal">
+          <h3>新建旅程，把旅途号发给同行者</h3>
+          <p>填个旅程名字，生成 4 位旅途号。同行者输入旅途号就能加入同一个账本。</p>
+          <span class="kbd">旅途号 4 位数字</span>
+        </article>
+        <article class="step reveal">
+          <h3>随手记，结账时看建议</h3>
+          <p>拍照识别或手动记一笔，选择谁付的钱、共同还是个人。结算建议会告诉每个人该转给谁多少。</p>
+          <span class="kbd">最少转账笔数</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Open source -->
+  <section class="oss-band" id="oss">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="eyebrow">Open Source · MIT 开源</span>
+        <h2>整个项目都开源了。</h2>
+        <p>小程序端、云函数、网页端和后端都在 GitHub 上。想自己部署一份、改一个功能，或者只是看看结算算法怎么写，都欢迎。</p>
+      </div>
+      <div class="repos">
+        <a class="repo reveal" href="https://github.com/WuShacho/travel-cost-miniapp" target="_blank" rel="noopener">
+          <div class="repo-top"><span class="repo-num">01 / MINIAPP</span></div>
+          <h3>travel-cost-miniapp</h3>
+          <p>旅途小账本微信小程序源码：Taro + React + TypeScript，含 ledger / getRate / ocrRecognize 三个云函数与 Vitest 用例。</p>
+          <div class="repo-tags"><span>wechat-miniprogram</span><span>taro</span><span>react</span><span>typescript</span><span>cloudbase</span><span>ocr</span></div>
+          <span class="repo-link">去 GitHub 看看 →</span>
+        </a>
+        <a class="repo reveal" href="https://github.com/WuShacho/travel-cost" target="_blank" rel="noopener">
+          <div class="repo-top"><span class="repo-num">02 / WEB + SERVER</span></div>
+          <h3>travel-cost</h3>
+          <p>网页端 + 后端：Vite + React + Tailwind 记账界面，Express + TypeScript 提供 OCR 识别、汇率查询与 Mac 备忘录同步。</p>
+          <div class="repo-tags"><span>vite</span><span>react</span><span>tailwindcss</span><span>express</span><span>tesseract</span><span>typescript</span></div>
+          <span class="repo-link">去 GitHub 看看 →</span>
+        </a>
+      </div>
+      <div class="oss-note">
+        <span>MIT License · 可自由使用与二次开发</span>
+        <span>部署说明见各仓库 README（云函数环境变量只写变量名）</span>
+        <span>欢迎 Issue / PR</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section>
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="eyebrow">FAQ · 常见问题</span>
+        <h2>你可能想问</h2>
+      </div>
+      <div class="faq">
+        <div class="qa reveal"><h3>需要注册账号吗？</h3><p>不需要。小程序以微信账号作为身份，打开即用；换设备登录同一微信会自动同步你的旅途数据。</p></div>
+        <div class="qa reveal"><h3>数据存在哪里？</h3><p>数据保存在微信云开发环境与本地缓存中。若你自行部署开源代码，则使用你自己的云开发环境与数据库。</p></div>
+        <div class="qa reveal"><h3>支持哪些币种？</h3><p>支持人民币、日元、美元、欧元、港币、韩元、泰铢、新加坡元等 20+ 币种，汇率来自公开汇率接口。</p></div>
+        <div class="qa reveal"><h3>只有网页版吗？</h3><p>主力产品是微信小程序；网页端和后端也已开源，支持截图 OCR、汇率换算、费用汇总与结算建议。</p></div>
+        <div class="qa reveal"><h3>拍照识账收费吗？</h3><p>小程序本身没有付费功能。拍照识账由云端 OCR 服务提供，其可用性取决于服务配置与额度，具体以实际使用为准。</p></div>
+        <div class="qa reveal"><h3>可以自己部署吗？</h3><p>可以，项目采用 MIT 协议。仓库 README 写了本地运行、云函数部署与环境变量配置步骤。</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap footer-inner">
+    <div class="footer-slogan">同行有账，旅途有迹。</div>
+    <div class="footer-links">
+      <a href="https://github.com/WuShacho/travel-cost-miniapp" target="_blank" rel="noopener">小程序源码</a>
+      <a href="https://github.com/WuShacho/travel-cost" target="_blank" rel="noopener">网页端 / 后端</a>
+      <a href="https://github.com/WuShacho/travel-cost-miniapp/issues" target="_blank" rel="noopener">反馈 Issue</a>
+    </div>
+    <div class="footer-copy">© <span id="year">2026</span> 旅途小账本 contributors · MIT License · 页面截图与金额均为演示数据</div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  var toast = document.getElementById('toast');
+  var timer;
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(timer);
+    timer = setTimeout(function () { toast.classList.remove('show'); }, 2200);
+  }
+  var copyBtn = document.getElementById('copyMini');
+  copyBtn.addEventListener('click', function () {
+    var text = '旅途小账本';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        showToast('已复制「旅途小账本」，去微信搜索打开吧');
+      }).catch(function () { showToast('请打开微信搜索「旅途小账本」'); });
+    } else {
+      showToast('请打开微信搜索「旅途小账本」');
+    }
+  });
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  if ('IntersectionObserver' in window) {
+    var items = document.querySelectorAll('.reveal');
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12 });
+    items.forEach(function (el) { io.observe(el); });
+  } else {
+    document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in'); });
+  }
+})();
+</script>
+</body>
+</html>
